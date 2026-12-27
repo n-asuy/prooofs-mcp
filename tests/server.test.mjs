@@ -9,6 +9,7 @@ import { Readable } from "node:stream";
 import test from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { createCatalog, languages } from "../src/catalog.mjs";
+import { createHttpHandler } from "../src/http.mjs";
 import { createHandler, serve } from "../src/server.mjs";
 
 async function resolveDataset() {
@@ -300,4 +301,93 @@ test("archive lookup stops after five parts and retries failed loads", async t =
   assert.match((await handle(req)).result.content[0].text, /not found/i);
   assert.deepEqual(paths, ["/data/experiments.json", ...[1, 1, 2, 3, 4, 5].map(part =>
     "/data/archive/experiments.json.part-000" + part + ".json")]);
+});
+
+const endpoint = "https://prooofs.dev/mcp";
+const initialized = { jsonrpc: "2.0", method: "notifications/initialized" };
+function post(message, url = endpoint) {
+  return new Request(url, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(message),
+  });
+}
+
+function checkHttp(response, status) {
+  assert.equal(response.status, status);
+  assert.equal(response.headers.get("Access-Control-Allow-Origin"), "*");
+  assert.equal(response.headers.get("Access-Control-Allow-Methods"), "POST, GET, DELETE, OPTIONS");
+  assert.equal(response.headers.get("Access-Control-Allow-Headers"),
+    "Content-Type, Accept, MCP-Protocol-Version, Mcp-Session-Id");
+  if (status === 200 || status === 400) {
+    assert.equal(response.headers.get("Content-Type"), "application/json; charset=utf-8");
+    assert.equal(response.headers.get("Cache-Control"), "no-store");
+  } else {
+    assert.equal(response.body, null);
+  }
+}
+
+test("HTTP handles invalid input, notification batches and unsupported methods", async () => {
+  const handle = createHttpHandler();
+  for (const method of ["OPTIONS", "DELETE", "GET", "PUT"]) {
+    const response = await handle(new Request(endpoint, { method }));
+    checkHttp(response, ["OPTIONS", "DELETE"].includes(method) ? 204 : 405);
+    if (response.status === 405) assert.equal(response.headers.get("Allow"), "POST, DELETE, OPTIONS");
+  }
+  for (const [body, code] of [["{", -32700], ["[]", -32600]]) {
+    const response = await handle(new Request(endpoint, { method: "POST", body }));
+    checkHttp(response, 400);
+    assert.equal((await response.json()).error.code, code);
+  }
+  checkHttp(await handle(post([initialized, initialized])), 202);
+  const response = await handle(post([initialized, rpc("ping")]));
+  checkHttp(response, 200);
+  assert.deepEqual(await response.json(), [{ jsonrpc: "2.0", id: 1, result: {} }]);
+});
+
+const workerUrl = new URL("../../media/_worker.js", import.meta.url);
+// The standalone stdio repository does not include the Pages site.
+test("Pages serves MCP from cached assets and passes other requests through", {
+  skip: !existsSync(new URL("../../media/", import.meta.url)),
+}, async () => {
+  const { default: worker } = await import(workerUrl);
+  const assets = [];
+  const env = { ASSETS: { fetch(req) {
+    assets.push(req);
+    return Response.json({ experiments: [rows[0]] });
+  } } };
+  const send = req => worker.fetch(req, env);
+  async function invoke(message, url) {
+    const response = await send(post(message, url));
+    checkHttp(response, 200);
+    return response.json();
+  }
+
+  checkHttp(await send(new Request(endpoint, { method: "OPTIONS" })), 204);
+  const get = await send(new Request(endpoint));
+  checkHttp(get, 405);
+  assert.equal(get.headers.get("Allow"), "POST, DELETE, OPTIONS");
+  const init = await invoke(rpc("initialize", { protocolVersion: "2025-06-18" }), endpoint + "/");
+  assert.equal(init.result.protocolVersion, "2025-06-18");
+  checkHttp(await send(post(initialized)), 202);
+  const list = await invoke(rpc("tools/list"));
+  assert.deepEqual(list, await handler(rpc("tools/list")));
+  assert.equal(assets.length, 0);
+
+  const builds = await invoke(request("list_builds", {}));
+  assert.deepEqual(ids(builds.result.structuredContent.builds), [rows[0].id]);
+  const batch = await invoke([request("get_build", { id: rows[0].id }), initialized, rpc("ping", {}, 2)]);
+  assert.deepEqual(batch.map(reply => reply.id), [1, 2]);
+  assert.equal(batch[0].result.structuredContent.id, rows[0].id);
+  assert.equal(assets.length, 1);
+  assert.equal(assets[0].url, "https://prooofs.dev/data/experiments.json");
+  assert.ok(assets[0].signal instanceof AbortSignal);
+
+  for (const path of ["/", "/robots.txt", "/sitemap.xml", "/mcp/other", "/mcp.txt"]) {
+    const req = new Request(new URL(path, endpoint));
+    const asset = new Response("static");
+    const response = await worker.fetch(req, { ASSETS: { fetch(input) {
+      assert.equal(input, req);
+      return asset;
+    } } });
+    assert.equal(response, asset);
+  }
 });

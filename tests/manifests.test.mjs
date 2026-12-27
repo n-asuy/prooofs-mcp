@@ -5,7 +5,6 @@ import test from 'node:test';
 const path = file => new URL('../' + file, import.meta.url);
 const read = file => readFileSync(path(file), 'utf8');
 const server = JSON.parse(read('server.json'));
-const [pkg] = server.packages;
 const readme = read('README.md');
 const site = 'https://prooofs.dev';
 
@@ -16,23 +15,16 @@ test('registry identity and description', () => {
   assert.equal(server.title, 'prooofs.dev');
   assert.equal(server.websiteUrl, site);
   assert.equal(server.version, '0.1.0');
-  assert.match(server.description, /[a-z]/i);
+  assert.equal(server.description, 'Browse and search curated GPT Astra and Claude Opus builds from prooofs.dev.');
   assert.ok([...server.description].length <= 100);
   assert.equal(server.repository.source, 'github');
-  assert.match(server.repository.url, /^https:\/\/github\.com\/[\w-]+\/prooofs-mcp$/);
+  assert.equal(server.repository.url, 'https://github.com/n-asuy/prooofs-mcp');
 });
 
-test('one npm package over stdio with an optional feed override', () => {
-  assert.equal(server.packages.length, 1);
-  assert.equal(pkg.registryType, 'npm');
-  assert.equal(pkg.identifier, 'prooofs-mcp');
-  assert.equal(pkg.version, server.version);
-  assert.deepEqual(pkg.transport, { type: 'stdio' });
-  assert.equal(pkg.environmentVariables.length, 1);
-  const [feed] = pkg.environmentVariables;
-  assert.equal(feed.name, 'PROOOFS_DATA_URL');
-  assert.equal(feed.isRequired, false);
-  assert.equal(feed.isSecret, false);
+test('registry advertises only the hosted Streamable HTTP endpoint', () => {
+  assert.ok(!('packages' in server));
+  assert.deepEqual(server.remotes, [{ type: 'streamable-http', url: 'https://prooofs.dev/mcp' }]);
+  assert.deepEqual(server.icons, [{ src: 'https://prooofs.dev/icon-512.png', mimeType: 'image/png' }]);
 });
 
 if (existsSync(path('package.json'))) {
@@ -41,7 +33,9 @@ if (existsSync(path('package.json'))) {
     assert.equal(manifest.mcpName, server.name);
     assert.equal(manifest.version, server.version);
     assert.equal(manifest.homepage, server.websiteUrl);
-    assert.equal(manifest.name, pkg.identifier);
+    assert.equal(manifest.name, 'prooofs-mcp');
+    assert.ok(manifest.files.includes('src'));
+    assert.ok(existsSync(path('src/http.mjs')));
   });
 }
 
@@ -80,14 +74,16 @@ test('README navigation, tools and supported terminology', () => {
   assert.doesNotMatch(readme, /\b(?:compare|about|source[\s_-]+notes?|summary|likes?)\b|[♥❤]|いいね/iu);
 });
 
-test('client examples launch the npm executable', () => {
-  assert.match(readme, /claude mcp add --transport stdio prooofs -- npx -y prooofs-mcp/);
+test('client examples cover remote HTTP and local stdio', () => {
+  assert.ok(readme.includes('claude mcp add --transport http prooofs ' + server.remotes[0].url));
+  assert.ok(readme.includes('claude mcp add --transport stdio prooofs -- npx -y github:n-asuy/prooofs-mcp'));
+  assert.ok(readme.includes('`npx -y prooofs-mcp`'));
   for (const client of ['Claude Desktop', 'Cursor', 'VS Code']) {
     const section = readme.split('### ' + client + '\n')[1].split('### ')[0];
     const config = JSON.parse(section.split('```json')[1].split('```')[0]);
     const entry = client === 'VS Code' ? config.servers.prooofs : config.mcpServers.prooofs;
     assert.equal(entry.command, 'npx');
-    assert.deepEqual(entry.args, ['-y', 'prooofs-mcp']);
+    assert.deepEqual(entry.args, ['-y', 'github:n-asuy/prooofs-mcp']);
   }
 });
 

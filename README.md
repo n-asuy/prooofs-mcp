@@ -2,11 +2,19 @@
 
 Browse [prooofs.dev](https://prooofs.dev), see [what's trending in 24 hours](https://prooofs.dev/?sort=24h), or explore [Three.js builds](https://prooofs.dev/?view=threejs).
 
-This read-only MCP server lets your assistant find GPT Astra and Claude Opus builds and link back to their original posts. It runs locally over stdio and reads the [public JSON feed](https://prooofs.dev/data/experiments.json).
+This read-only MCP server lets your assistant find GPT Astra and Claude Opus builds and link back to their original posts. Both connection options use the [public JSON feed](https://prooofs.dev/data/experiments.json).
 
-## Connect a client
+## Remote connection (Streamable HTTP)
 
-Once the package is published, install Node.js with npm and use `npx -y prooofs-mcp` as the launch command. Choose your client below.
+No local installation is required. Set your MCP client's server URL to `https://prooofs.dev/mcp`. In Claude Code, run
+
+```sh
+claude mcp add --transport http prooofs https://prooofs.dev/mcp
+```
+
+## Local connection (stdio)
+
+With Node.js 20 or later and npm installed, use `npx -y github:n-asuy/prooofs-mcp`. After publication on npm, you can also use `npx -y prooofs-mcp` or replace `github:n-asuy/prooofs-mcp` with `prooofs-mcp` in the examples below.
 
 ### Claude Desktop
 
@@ -17,7 +25,7 @@ Merge this entry into `claude_desktop_config.json` and restart Claude Desktop.
   "mcpServers": {
     "prooofs": {
       "command": "npx",
-      "args": ["-y", "prooofs-mcp"]
+      "args": ["-y", "github:n-asuy/prooofs-mcp"]
     }
   }
 }
@@ -26,7 +34,7 @@ Merge this entry into `claude_desktop_config.json` and restart Claude Desktop.
 ### Claude Code
 
 ```sh
-claude mcp add --transport stdio prooofs -- npx -y prooofs-mcp
+claude mcp add --transport stdio prooofs -- npx -y github:n-asuy/prooofs-mcp
 ```
 
 ### Cursor
@@ -38,7 +46,7 @@ Add the server to `.cursor/mcp.json` in your project.
   "mcpServers": {
     "prooofs": {
       "command": "npx",
-      "args": ["-y", "prooofs-mcp"]
+      "args": ["-y", "github:n-asuy/prooofs-mcp"]
     }
   }
 }
@@ -54,7 +62,7 @@ Use `.vscode/mcp.json` in your workspace.
     "prooofs": {
       "type": "stdio",
       "command": "npx",
-      "args": ["-y", "prooofs-mcp"]
+      "args": ["-y", "github:n-asuy/prooofs-mcp"]
     }
   }
 }
@@ -70,7 +78,7 @@ Language codes for `lang` are `en`, `ja`, `zh`, `ko`, `es` and `fr`.
 
 Try asking “Find five shader builds and give me the original post for the first one.”
 
-## Configuration
+## Local configuration
 
 Leave `PROOOFS_DATA_URL` unset to use `https://prooofs.dev/data/experiments.json`. To use a trusted mirror with the same JSON structure, set this optional environment variable in the server process or supply `dataUrl` in Smithery. Use a public URL without credentials.
 

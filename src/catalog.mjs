@@ -1,6 +1,3 @@
-import { readFile } from "node:fs/promises";
-import { pathToFileURL } from "node:url";
-
 const site = "https://prooofs.dev/";
 export const languages = ["en", "ja", "zh", "ko", "es", "fr"];
 export const categories = ["game-interactive", "3d-visual", "simulation", "motion-video",
@@ -86,13 +83,17 @@ function project(item, lang, detail = false) {
   return detail ? { ...fields, title, titles, media_urls: media } : { ...fields, title };
 }
 
-async function load(url) {
+// Keep Node built-ins out of the Pages bundle. Only local sources use this loader.
+const loadBuiltin = specifier => import(specifier);
+
+async function load(url, fetcher) {
   const signal = AbortSignal.timeout(10_000);
   let data;
   if (url.protocol === "file:") {
+    const { readFile } = await loadBuiltin("node:fs/promises");
     data = JSON.parse(await readFile(url, { encoding: "utf8", signal }));
   } else {
-    const response = await fetch(url, { signal });
+    const response = await fetcher(url, { signal });
     if (!response.ok) {
       await response.body?.cancel();
       throw Object.assign(new Error("Catalog request failed"), { status: response.status });
@@ -117,14 +118,20 @@ function gallery({ model, stack, category, sort, lang, query }) {
 }
 
 const days = { "24h": 1, "7d": 7, "30d": 30 };
-export function createCatalog(source = process.env.PROOOFS_DATA_URL || site + "data/experiments.json", now = Date.now) {
-  const main = /^(https?|file):\/\//i.test(source) ? new URL(source) : pathToFileURL(source);
+export function createCatalog(
+  source = globalThis.process?.env?.PROOOFS_DATA_URL || site + "data/experiments.json",
+  now = Date.now,
+  fetcher = globalThis.fetch,
+) {
+  const main = /^(https?:\/\/|file:)/i.test(source)
+    ? new URL(source)
+    : loadBuiltin("node:url").then(({ pathToFileURL }) => pathToFileURL(source));
   const cache = new Map();
 
   function read(url) {
     const cached = cache.get(url.href);
     if (cached && cached.until > now()) return cached.promise;
-    const promise = load(url).catch(error => {
+    const promise = load(url, fetcher).catch(error => {
       cache.delete(url.href);
       throw error;
     });
@@ -133,9 +140,10 @@ export function createCatalog(source = process.env.PROOOFS_DATA_URL || site + "d
   }
 
   async function get({ id, lang }) {
-    let item = (await read(main)).find(entry => entry.fields.id === id);
+    const base = await main;
+    let item = (await read(base)).find(entry => entry.fields.id === id);
     for (let part = 1; !item && part <= 5; part++) {
-      const url = new URL("archive/experiments.json.part-000" + part + ".json", main);
+      const url = new URL("archive/experiments.json.part-000" + part + ".json", base);
       try {
         item = (await read(url)).find(entry => entry.fields.id === id);
       } catch (error) {
@@ -149,7 +157,7 @@ export function createCatalog(source = process.env.PROOOFS_DATA_URL || site + "d
   async function list(options) {
     const { model, stack, category, query = "", sort, lang, limit } = options;
     const terms = fold(query).split(/\s+/).filter(Boolean);
-    const entries = await read(main);
+    const entries = await read(await main);
     const end = now();
     const window = days[sort] * 86_400_000;
     const matches = entries.filter(({ fields, time, index }) =>

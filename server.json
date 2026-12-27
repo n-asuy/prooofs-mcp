@@ -5,24 +5,10 @@
   "description": "Browse and search curated GPT Astra and Claude Opus builds from prooofs.dev.",
   "version": "0.1.0",
   "websiteUrl": "https://prooofs.dev",
+  "icons": [{ "src": "https://prooofs.dev/icon-512.png", "mimeType": "image/png" }],
   "repository": {
     "url": "https://github.com/n-asuy/prooofs-mcp",
     "source": "github"
   },
-  "packages": [
-    {
-      "registryType": "npm",
-      "identifier": "prooofs-mcp",
-      "version": "0.1.0",
-      "transport": { "type": "stdio" },
-      "environmentVariables": [
-        {
-          "name": "PROOOFS_DATA_URL",
-          "description": "Override the URL of the public builds JSON feed.",
-          "isRequired": false,
-          "isSecret": false
-        }
-      ]
-    }
-  ]
+  "remotes": [{ "type": "streamable-http", "url": "https://prooofs.dev/mcp" }]
 }
