@@ -87,8 +87,16 @@ test('client examples cover remote HTTP and local stdio', () => {
   }
 });
 
+test('Gemini CLI extension manifest points at the remote MCP endpoint', () => {
+  const ext = JSON.parse(read('gemini-extension.json'));
+  assert.equal(ext.name, 'prooofs-mcp');
+  assert.equal(ext.version, server.version);
+  assert.equal(ext.description, server.description);
+  assert.deepEqual(ext.mcpServers, { prooofs: { httpUrl: 'https://prooofs.dev/mcp' } });
+});
+
 test('no em dash in any publication file or this test', () => {
-  for (const file of ['server.json', 'smithery.yaml', 'glama.json', 'LICENSE',
+  for (const file of ['server.json', 'gemini-extension.json', 'smithery.yaml', 'glama.json', 'LICENSE',
     'README.md', 'tests/manifests.test.mjs']) {
     assert.doesNotMatch(read(file), /\u2014/u, file);
   }

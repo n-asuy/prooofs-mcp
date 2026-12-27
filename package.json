@@ -8,7 +8,7 @@
   "type": "module",
   "engines": { "node": ">=20" },
   "bin": { "prooofs-mcp": "./bin/prooofs-mcp.mjs" },
-  "files": ["bin", "src", "server.json", "README.md", "LICENSE"],
+  "files": ["bin", "src", "server.json", "gemini-extension.json", "README.md", "LICENSE"],
   "repository": { "type": "git", "url": "git+https://github.com/n-asuy/prooofs-mcp.git" },
   "scripts": { "start": "node ./bin/prooofs-mcp.mjs", "test": "node --test ./tests/*.test.mjs" }
 }

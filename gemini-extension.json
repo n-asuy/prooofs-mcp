@@ -1,0 +1,10 @@
+{
+  "name": "prooofs-mcp",
+  "version": "0.1.0",
+  "description": "Browse and search curated GPT Astra and Claude Opus builds from prooofs.dev.",
+  "mcpServers": {
+    "prooofs": {
+      "httpUrl": "https://prooofs.dev/mcp"
+    }
+  }
+}

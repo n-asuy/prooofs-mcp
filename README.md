@@ -1,5 +1,7 @@
 # prooofs-mcp
 
+[![prooofs.dev MCP connector](https://glama.ai/mcp/connectors/dev.prooofs/prooofs-mcp/badges/score.svg)](https://glama.ai/mcp/connectors/dev.prooofs/prooofs-mcp)
+
 Browse [prooofs.dev](https://prooofs.dev), see [what's trending in 24 hours](https://prooofs.dev/?sort=24h), or explore [Three.js builds](https://prooofs.dev/?view=threejs).
 
 This read-only MCP server lets your assistant find GPT Astra and Claude Opus builds and link back to their original posts. Both connection options use the [public JSON feed](https://prooofs.dev/data/experiments.json).
@@ -67,6 +69,16 @@ Use `.vscode/mcp.json` in your workspace.
   }
 }
 ```
+
+### Gemini CLI
+
+```sh
+gemini extensions install https://github.com/n-asuy/prooofs-mcp
+```
+
+## Inspector
+
+Inspect the server's tool definitions and test live calls online via the [Glama MCP Connector](https://glama.ai/mcp/connectors/dev.prooofs/prooofs-mcp) or view the [connection guide](https://prooofs.dev/connect/).
 
 ## Tools
 
