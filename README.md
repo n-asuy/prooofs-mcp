@@ -1,6 +1,8 @@
 # prooofs-mcp
 
 [![prooofs.dev MCP connector](https://glama.ai/mcp/connectors/dev.prooofs/prooofs-mcp/badges/score.svg)](https://glama.ai/mcp/connectors/dev.prooofs/prooofs-mcp)
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-n-asuy-prooofs-mcp-0e77ae3a/badge.svg)](https://www.tensorblock.co/mcp/servers/github-n-asuy-prooofs-mcp-0e77ae3a)
+
 
 Browse [prooofs.dev](https://prooofs.dev), see [what's trending in 24 hours](https://prooofs.dev/?sort=24h), or explore [Three.js builds](https://prooofs.dev/?view=threejs).
 
