@@ -1,0 +1,28 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "dev.prooofs/prooofs-mcp",
+  "title": "prooofs.dev",
+  "description": "Browse and search curated GPT Astra and Claude Opus builds from prooofs.dev.",
+  "version": "0.1.0",
+  "websiteUrl": "https://prooofs.dev",
+  "repository": {
+    "url": "https://github.com/n-asuy/prooofs-mcp",
+    "source": "github"
+  },
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "prooofs-mcp",
+      "version": "0.1.0",
+      "transport": { "type": "stdio" },
+      "environmentVariables": [
+        {
+          "name": "PROOOFS_DATA_URL",
+          "description": "Override the URL of the public builds JSON feed.",
+          "isRequired": false,
+          "isSecret": false
+        }
+      ]
+    }
+  ]
+}

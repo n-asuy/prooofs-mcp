@@ -1,0 +1,14 @@
+{
+  "name": "prooofs-mcp",
+  "version": "0.1.0",
+  "mcpName": "dev.prooofs/prooofs-mcp",
+  "description": "Read-only MCP server to browse and search curated GPT Astra and Claude Opus builds on prooofs.dev.",
+  "homepage": "https://prooofs.dev",
+  "license": "MIT",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "bin": { "prooofs-mcp": "./bin/prooofs-mcp.mjs" },
+  "files": ["bin", "src", "server.json", "README.md", "LICENSE"],
+  "repository": { "type": "git", "url": "git+https://github.com/n-asuy/prooofs-mcp.git" },
+  "scripts": { "start": "node ./bin/prooofs-mcp.mjs", "test": "node --test ./tests/*.test.mjs" }
+}

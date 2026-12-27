@@ -1,0 +1,15 @@
+startCommand:
+  type: stdio
+  configSchema:
+    type: object
+    properties:
+      dataUrl:
+        type: string
+        format: uri
+        description: Optional URL of the builds JSON feed.
+  commandFunction: |-
+    (config) => ({
+      command: "node",
+      args: ["bin/prooofs-mcp.mjs"],
+      env: config.dataUrl ? { PROOOFS_DATA_URL: config.dataUrl } : {}
+    })
